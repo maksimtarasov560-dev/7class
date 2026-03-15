@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Интерактивная таблица: Наследственные признаки</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f0f4f8;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+            margin: 0;
+            overflow-x: hidden;
+        }
+
+        h1 {
+            color: #2c3e50;
+            text-align: center;
+            font-size: 1.5rem;
+            max-width: 800px;
+        }
+
+        .task-desc {
+            background: #fff;
+            padding: 15px;
+            border-radius: 8px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+            text-align: center;
+            max-width: 800px;
+        }
+
+        /* Контролы: таймер и зум */
+        .controls {
+            display: flex;
+            gap: 30px;
+            align-items: center;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        #timer-container {
+            font-size: 2rem;
+            font-weight: bold;
+            color: #e74c3c;
+            background: #fff;
+            padding: 10px 30px;
+            border-radius: 50px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        /* Ползунок зума */
+        .zoom-control {
+            background: #fff;
+            padding: 15px 25px;
+            border-radius: 50px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .zoom-control label {
+            font-weight: bold;
+            color: #2c3e50;
+            white-space: nowrap;
+        }
+
+        #zoom-slider {
+            width: 200px;
+            cursor: pointer;
+        }
+
+        #zoom-value {
+            font-weight: bold;
+            color: #3498db;
+            min-width: 50px;
+        }
+
+        /* Контейнер для масштабирования */
+        .zoom-wrapper {
+            transform-origin: top center;
+            transition: transform 0.2s ease;
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        /* Игровое поле */
+        .game-area {
+            display: flex;
+            gap: 20px;
+            width: 100%;
+            max-width: 1000px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        /* Таблица */
+        .table-container {
+            display: flex;
+            width: 100%;
+            background: white;
+            border: 2px solid #34495e;
+            border-radius: 8px;
+            overflow: hidden;
+            margin-bottom: 20px;
+            min-height: 400px;
+        }
+
+        .column {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            border-right: 2px solid #34495e;
+        }
+
+        .column:last-child {
+            border-right: none;
+        }
+
+        .column-header {
+            background-color: #34495e;
+            color: white;
+            padding: 15px;
+            text-align: center;
+            font-weight: bold;
+            font-size: 1.1rem;
+        }
+
+        .drop-zone {
+            flex-grow: 1;
+            padding: 10px;
+            background-color: #ecf0f1;
+            display: flex;
+            flex-wrap: wrap;
+            align-content: flex-start;
+            gap: 10px;
+            transition: background-color 0.3s;
+            min-height: 300px;
+        }
+
+        .drop-zone.drag-over {
+            background-color: #d5dbdb;
+        }
+
+        /* Банк слов */
+        .word-bank {
+            width: 100%;
+            max-width: 1000px;
+            background: #fff;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            min-height: 100px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            justify-content: center;
+            border: 2px dashed #bdc3c7;
+        }
+
+        /* Карточки слов */
+        .draggable-item {
+            background-color: #3498db;
+            color: white;
+            padding: 8px 15px;
+            border-radius: 20px;
+            cursor: grab;
+            user-select: none;
+            font-size: 0.9rem;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+            transition: transform 0.2s, background-color 0.3s;
+        }
+
+        .draggable-item:active {
+            cursor: grabbing;
+            transform: scale(1.05);
+        }
+
+        /* Кнопки */
+        .buttons-container {
+            display: flex;
+            gap: 15px;
+            margin-top: 20px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        #check-btn, #restart-btn {
+            padding: 15px 40px;
+            font-size: 1.2rem;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        #check-btn {
+            background-color: #27ae60;
+            color: white;
+        }
+
+        #check-btn:hover {
+            background-color: #2ecc71;
+            transform: translateY(-2px);
+        }
+
+        #restart-btn {
+            background-color: #e67e22;
+            color: white;
+        }
+
+        #restart-btn:hover {
+            background-color: #d35400;
+            transform: translateY(-2px);
+        }
+
+        #check-btn:disabled, #restart-btn:disabled {
+            background-color: #95a5a6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        /* Результаты */
+        .result-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.8);
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .result-content {
+            background: white;
+            padding: 40px;
+            border-radius: 10px;
+            text-align: center;
+            max-width: 500px;
+            animation: slideIn 0.3s ease;
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateY(-50px);
+                opacity: 0;
+            }
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+
+        .stat-box {
+            margin: 15px 0;
+            font-size: 1.2rem;
+            padding: 10px;
+            background: #f8f9fa;
+            border-radius: 5px;
+        }
+
+        .result-modal .restart-btn {
+            background-color: #27ae60;
+            color: white;
+            padding: 15px 30px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 1.1rem;
+            margin-top: 20px;
+            transition: background 0.3s;
+        }
+
+        .result-modal .restart-btn:hover {
+            background-color: #2ecc71;
+        }
+
+        /* Стили для проверки */
+        .correct {
+            background-color: #27ae60 !important;
+            border: 2px solid #2ecc71;
+        }
+
+        .incorrect {
+            background-color: #c0392b !important;
+            border: 2px solid #e74c3c;
+        }
+
+        /* Адаптивность */
+        @media (max-width: 768px) {
+            .controls {
+                flex-direction: column;
+                gap: 15px;
+            }
+            
+            #zoom-slider {
+                width: 150px;
+            }
+            
+            h1 {
+                font-size: 1.2rem;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <h1>Моделирование №3. Исследование наследственных и ненаследственных признаков</h1>
+    
+    <div class="task-desc">
+        <strong>Задание:</strong> Распределите признаки, характерные для человека, разделив их на наследственные и ненаследственные.
+        <br>Перетащите карточки в соответствующие колонки.
+    </div>
+
+    <div class="controls">
+        <div id="timer-container">00:00</div>
+        
+        <div class="zoom-control">
+            <label for="zoom-slider">🔍 Масштаб:</label>
+            <input type="range" id="zoom-slider" min="0.5" max="1.5" step="0.1" value="1">
+            <span id="zoom-value">100%</span>
+        </div>
+    </div>
+
+    <div class="zoom-wrapper" id="zoom-wrapper">
+        <div class="game-area">
+            <!-- Таблица для сброса -->
+            <div class="table-container">
+                <div class="column">
+                    <div class="column-header">Наследственные признаки</div>
+                    <div class="drop-zone" id="zone-hereditary" ondrop="drop(event)" ondragover="allowDrop(event)"></div>
+                </div>
+                <div class="column">
+                    <div class="column-header">Ненаследственные признаки</div>
+                    <div class="drop-zone" id="zone-nonhereditary" ondrop="drop(event)" ondragover="allowDrop(event)"></div>
+                </div>
+            </div>
+
+            <!-- Банк слов -->
+            <div class="word-bank" id="word-bank" ondrop="drop(event)" ondragover="allowDrop(event)">
+                <!-- Сюда JavaScript добавит слова -->
+            </div>
+        </div>
+
+        <div class="buttons-container">
+            <button id="check-btn" onclick="checkResults()">Проверить результат</button>
+            <button id="restart-btn" onclick="resetGame()">🔄 Начать заново</button>
+        </div>
+    </div>
+
+    <!-- Модальное окно результатов -->
+    <div id="result-modal" class="result-modal">
+        <div class="result-content">
+            <h2>🏆 Результаты</h2>
+            <div class="stat-box">⏱️ Затраченное время: <span id="final-time" style="font-weight:bold; color:#2980b9;"></span></div>
+            <div class="stat-box">❌ Количество ошибок: <span id="error-count" style="font-weight:bold; color:#c0392b;"></span></div>
+            <div class="stat-box">✅ Правильных ответов: <span id="correct-count" style="font-weight:bold; color:#27ae60;"></span></div>
+            <div id="feedback-msg"></div>
+            <button class="restart-btn" onclick="resetGame()">🔄 Начать заново</button>
+        </div>
+    </div>
+
+    <script>
+        // Данные: признаки и их тип
+        const itemsData = [
+            { id: '1', text: 'Цвет глаз', type: 'hereditary' },
+            { id: '2', text: 'Цвет волос', type: 'hereditary' },
+            { id: '3', text: 'Цвет рубашки', type: 'nonhereditary' },
+            { id: '4', text: 'Цвет кожи', type: 'hereditary' },
+            { id: '5', text: 'Цвет брюк', type: 'nonhereditary' },
+            { id: '6', text: 'Форма носа', type: 'hereditary' },
+            { id: '7', text: 'Рост', type: 'hereditary' },
+            { id: '8', text: 'Длина ног', type: 'hereditary' },
+            { id: '9', text: 'Длина волос', type: 'nonhereditary' },
+            { id: '10', text: 'Длина ногтей', type: 'nonhereditary' },
+            { id: '11', text: 'Волнистость волос', type: 'hereditary' },
+            { id: '12', text: 'Наличие веснушек', type: 'hereditary' },
+            { id: '13', text: 'Умение рисовать', type: 'nonhereditary' },
+            { id: '14', text: 'Умение петь', type: 'nonhereditary' },
+            { id: '15', text: 'Умение говорить', type: 'nonhereditary' },
+            { id: '16', text: 'Умение вышивать', type: 'nonhereditary' },
+            { id: '17', text: 'Наличие родинок', type: 'hereditary' },
+            { id: '18', text: 'Наличие шрамов', type: 'nonhereditary' }
+        ];
+
+        let startTime;
+        let timerInterval;
+        let isRunning = false;
+        let gameChecked = false;
+
+        // Перемешивание массива
+        function shuffle(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+            return array;
+        }
+
+        // Инициализация игры
+        function initGame() {
+            const bank = document.getElementById('word-bank');
+            bank.innerHTML = ''; // Очищаем банк
+            
+            const shuffledItems = shuffle([...itemsData]);
+
+            shuffledItems.forEach(item => {
+                const el = document.createElement('div');
+                el.classList.add('draggable-item');
+                el.setAttribute('draggable', 'true');
+                el.setAttribute('id', item.id);
+                el.setAttribute('data-type', item.type);
+                el.innerText = item.text;
+                
+                el.addEventListener('dragstart', drag);
+                bank.appendChild(el);
+            });
+
+            // Очищаем зоны
+            document.getElementById('zone-hereditary').innerHTML = '';
+            document.getElementById('zone-nonhereditary').innerHTML = '';
+
+            // Сбрасываем стили кнопок
+            document.getElementById('check-btn').disabled = false;
+            document.getElementById('check-btn').innerText = 'Проверить результат';
+            gameChecked = false;
+
+            startTimer();
+        }
+
+        // Функция полного сброса игры
+        function resetGame() {
+            // Закрываем модальное окно
+            document.getElementById('result-modal').style.display = 'none';
+            
+            // Сбрасываем таймер
+            stopTimer();
+            document.getElementById('timer-container').innerText = '00:00';
+            
+            // Инициализируем игру заново
+            initGame();
+            
+            // Сбрасываем зум
+            document.getElementById('zoom-slider').value = 1;
+            updateZoom(1);
+        }
+
+        // Таймер
+        function startTimer() {
+            startTime = Date.now();
+            isRunning = true;
+            timerInterval = setInterval(() => {
+                const elapsedTime = Date.now() - startTime;
+                const minutes = Math.floor(elapsedTime / 60000);
+                const seconds = Math.floor((elapsedTime % 60000) / 1000);
+                document.getElementById('timer-container').innerText = 
+                    (minutes < 10 ? '0' : '') + minutes + ':' + 
+                    (seconds < 10 ? '0' : '') + seconds;
+            }, 1000);
+        }
+
+        function stopTimer() {
+            clearInterval(timerInterval);
+            isRunning = false;
+        }
+
+        // Управление зумом
+        const zoomSlider = document.getElementById('zoom-slider');
+        const zoomValue = document.getElementById('zoom-value');
+        const zoomWrapper = document.getElementById('zoom-wrapper');
+
+        zoomSlider.addEventListener('input', function() {
+            const zoomLevel = parseFloat(this.value);
+            updateZoom(zoomLevel);
+        });
+
+        function updateZoom(level) {
+            zoomWrapper.style.transform = `scale(${level})`;
+            zoomValue.innerText = Math.round(level * 100) + '%';
+        }
+
+        // Функции Drag'n'Drop
+        function allowDrop(ev) {
+            ev.preventDefault();
+            if(ev.target.classList.contains('drop-zone') || ev.target.id === 'word-bank') {
+                ev.target.classList.add('drag-over');
+            }
+        }
+
+        document.addEventListener('dragleave', (ev) => {
+             if(ev.target.classList.contains('drop-zone') || ev.target.id === 'word-bank') {
+                ev.target.classList.remove('drag-over');
+            }
+        });
+
+        function drag(ev) {
+            ev.dataTransfer.setData("text", ev.target.id);
+        }
+
+        function drop(ev) {
+            ev.preventDefault();
+            const data = ev.dataTransfer.getData("text");
+            const draggedElement = document.getElementById(data);
+            
+            let target = ev.target;
+            while (!target.classList.contains('drop-zone') && target.id !== 'word-bank') {
+                target = target.parentElement;
+                if(!target) return; 
+            }
+            
+            target.classList.remove('drag-over');
+            target.appendChild(draggedElement);
+        }
+
+        // Проверка результатов
+        function checkResults() {
+            if (gameChecked) {
+                // Если уже проверяли, просто закрываем модальное окно и показываем снова
+                document.getElementById('result-modal').style.display = 'flex';
+                return;
+            }
+
+            if (!isRunning) return;
+            stopTimer();
+
+            const zoneHereditary = document.getElementById('zone-hereditary');
+            const zoneNonHereditary = document.getElementById('zone-nonhereditary');
+            
+            let errors = 0;
+            let correct = 0;
+            let totalPlaced = 0;
+
+            // Проверка колонки "Наследственные"
+            Array.from(zoneHereditary.children).forEach(item => {
+                totalPlaced++;
+                if (item.getAttribute('data-type') !== 'hereditary') {
+                    item.classList.add('incorrect');
+                    errors++;
+                } else {
+                    item.classList.add('correct');
+                    correct++;
+                }
+            });
+
+            // Проверка колонки "Ненаследственные"
+            Array.from(zoneNonHereditary.children).forEach(item => {
+                totalPlaced++;
+                if (item.getAttribute('data-type') !== 'nonhereditary') {
+                    item.classList.add('incorrect');
+                    errors++;
+                } else {
+                    item.classList.add('correct');
+                    correct++;
+                }
+            });
+
+            // Показываем результаты
+            const finalTimeStr = document.getElementById('timer-container').innerText;
+            document.getElementById('final-time').innerText = finalTimeStr;
+            document.getElementById('error-count').innerText = errors;
+            document.getElementById('correct-count').innerText = correct + ' из ' + itemsData.length;
+
+            const feedback = document.getElementById('feedback-msg');
+            if (errors === 0 && totalPlaced === itemsData.length) {
+                feedback.innerHTML = "<h3 style='color:green; margin-top:20px;'>🎉 Отлично! Все верно! Вы молодец!</h3>";
+            } else if (totalPlaced < itemsData.length) {
+                feedback.innerHTML = "<h3 style='color:orange; margin-top:20px;'>⚠️ Вы заполнили не все поля! Осталось: " + (itemsData.length - totalPlaced) + "</h3>";
+            } else {
+                feedback.innerHTML = "<h3 style='color:red; margin-top:20px;'>❌ Есть ошибки. Исправьте их и проверьте снова.</h3>";
+            }
+
+            // Показываем модальное окно
+            document.getElementById('result-modal').style.display = 'flex';
+            gameChecked = true;
+            document.getElementById('check-btn').innerText = "Показать результаты";
+        }
+
+        // Запуск при загрузке
+        window.onload = initGame;
+    </script>
+</body>
+</html>
